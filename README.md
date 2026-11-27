@@ -1,1 +1,43 @@
-# calculator
+# Coast & Full FIRE calculator
+
+A responsive calculator with live Coast FIRE and full FIRE targets, funding
+gaps, milestone timelines, and inflation-adjusted retirement projections.
+
+Published at https://calculator.kelvien.com using GitHub Pages.
+
+## Hosting
+
+GitHub Pages serves the root directory of the `main` branch. The `CNAME` file
+configures `calculator.kelvien.com`. Configure a DNS CNAME record for
+`calculator` pointing to `kelvien.github.io` with your domain provider.
+Enable HTTPS enforcement in the repository's Pages settings after GitHub
+provisions the certificate.
+
+## Local development
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open http://localhost:8000 on the same device running the server. JavaScript
+modules require HTTP hosting rather than opening the HTML file directly.
+Run calculation checks with `node --test calculator.test.mjs`.
+
+## Assumptions
+
+All amounts use today's dollars. Real annual growth is
+`(1 + investment return) / (1 + inflation) - 1`. Contributions occur at each
+month's end and stay constant in real terms.
+
+Full FIRE is annual retirement spending divided by the withdrawal rate.
+Coast FIRE is the portfolio needed today to reach full FIRE at the chosen
+retirement age without further contributions; living costs before retirement
+still require income.
+
+Milestone timelines independently assume contributions continue until each
+milestone. The retirement projection assumes contributions continue until the
+chosen retirement age. Full FIRE may occur later than that age; Coast FIRE is
+projected only through that age.
+
+Educational estimates only, not financial advice or guarantees. Taxes, fees,
+benefits, debt, volatility, and sequence-of-returns risk are not modeled.

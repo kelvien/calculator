@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Coast & Full FIRE Calculator</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #18302a; background: #f3f6f2; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 1120px; margin: auto; padding: 48px 24px; }
+    h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.15; margin: 12px 0; letter-spacing: -.04em; }
+    h2 { font-size: 1.2rem; margin-top: 0; }
+    p { margin: 8px 0 20px; }
+    .eyebrow { color: #3c6957; font-weight: 700; letter-spacing: .1em; font-size: .8rem; }
+    .intro { max-width: 680px; color: #50625c; }
+    .layout { display: grid; grid-template-columns: 1fr 1.2fr; gap: 24px; margin-top: 32px; }
+    .panel { border: 1px solid #dce5dd; border-radius: 18px; padding: 24px; background: white; }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    label { display: block; font-weight: 600; font-size: .9rem; }
+    input { width: 100%; margin-top: 6px; padding: 10px; font: inherit; border: 1px solid #a6b9ad; border-radius: 8px; color: inherit; background: #fff; }
+    input:focus-visible { outline: 3px solid #91c8af; outline-offset: 2px; }
+    small { display: block; color: #586b61; margin-top: 6px; }
+    .results { display: grid; gap: 18px; }
+    .metric { border-radius: 12px; padding: 20px; background: #eff6ef; }
+    .metric.full { background: #183f33; color: #fff; }
+    .metric h3 { margin: 0; font-size: 1rem; }
+    .amount { display: block; font-size: clamp(1.6rem, 4vw, 2.2rem); font-weight: 750; margin: 6px 0; overflow-wrap: anywhere; }
+    .metric p { margin: 6px 0; }
+    progress { width: 100%; height: 12px; accent-color: #4d9676; margin: 12px 0; }
+    .full progress { accent-color: #b5dbc5; }
+    dl { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin: 0; }
+    dd { margin: 0; font-weight: 650; text-align: right; }
+    #error { color: #9c2525; background: #fff0ed; border-radius: 8px; padding: 12px; }
+    [hidden] { display: none !important; }
+    details { margin-top: 24px; padding: 20px; border: 1px solid #dce5dd; border-radius: 12px; }
+    summary { cursor: pointer; font-weight: 650; }
+    details p { margin: 12px 0 0; color: #50625c; }
+    footer { margin-top: 24px; font-size: .85rem; color: #586b61; }
+    @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } main { padding: 28px 16px; } }
+    @media (max-width: 380px) { .fields { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">FINANCIAL INDEPENDENCE, RETIRE EARLY</div>
+    <h1>How close is your freedom?</h1>
+    <p class="intro">Explore when you could stop investing for retirement (Coast FIRE) or stop relying on earned income (full FIRE).</p>
+    <div class="layout">
+      <section class="panel" aria-labelledby="inputs-heading">
+        <h2 id="inputs-heading">Your starting point</h2>
+        <form id="calculator">
+          <div class="fields">
+            <label>Current age<input name="age" type="number" min="0" max="119" step="1" value="30" required></label>
+            <label>Target retirement age<input name="retirementAge" type="number" min="1" max="120" step="1" value="60" required></label>
+            <label>Invested savings ($)<input name="savings" type="number" min="0" step="any" value="100000" required></label>
+            <label>Monthly contribution ($)<input name="monthlyContribution" type="number" min="0" step="any" value="1500" required></label>
+            <label>Annual retirement spending ($)<input name="annualSpending" type="number" min="0.01" step="any" value="40000" required></label>
+            <label>Investment return (% / year)<input name="investmentReturn" type="number" min="-99.99" step="any" value="7" required></label>
+            <label>Inflation (% / year)<input name="inflation" type="number" min="-99.99" step="any" value="2.5" required></label>
+            <label>Withdrawal rate (% / year)<input name="withdrawalRate" type="number" min="0.01" max="100" step="any" value="4" required></label>
+          </div>
+          <small>All amounts use today's dollars. Results update as you type. Nothing is saved or sent to a server.</small>
+        </form>
+      </section>
+      <section class="panel" aria-labelledby="results-heading">
+        <h2 id="results-heading">Your path to FIRE</h2>
+        <p id="error" role="alert" hidden></p>
+        <div id="results" class="results" aria-live="polite" aria-atomic="true">
+          <article class="metric">
+            <h3>Coast FIRE target today</h3>
+            <span class="amount" id="coast-target"></span>
+            <progress id="coast-progress" max="100" aria-label="Progress toward Coast FIRE"></progress>
+            <p id="coast-gap"></p>
+            <p id="coast-time"></p>
+          </article>
+          <article class="metric full">
+            <h3>Full FIRE portfolio target</h3>
+            <span class="amount" id="full-target"></span>
+            <progress id="full-progress" max="100" aria-label="Progress toward full FIRE"></progress>
+            <p id="full-gap"></p>
+            <p id="full-time"></p>
+          </article>
+          <dl>
+            <dt>Real annual return</dt><dd id="real-return"></dd>
+            <dt>Portfolio at target retirement age</dt><dd id="retirement-balance"></dd>
+          </dl>
+          <p id="retirement-status"></p>
+        </div>
+      </section>
+    </div>
+    <details>
+      <summary>How the projections work</summary>
+      <p><strong>Full FIRE:</strong> annual retirement spending divided by the withdrawal rate. <strong>Coast FIRE:</strong> the amount you need invested today to grow to that target by your chosen retirement age, without further contributions. Coast FIRE still requires income to cover living expenses until retirement.</p>
+      <p>The real return is (1 + investment return) / (1 + inflation) - 1. Growth compounds monthly at its equivalent monthly rate; contributions arrive at each month's end and stay constant in today's dollars, meaning they rise with inflation in actual dollars.</p>
+      <p>Both timelines assume you keep contributing until reaching that milestone. Each timeline is an independent scenario, not a plan that stops contributions at Coast FIRE and then keeps saving for full FIRE. The portfolio at retirement assumes contributions continue until your target retirement age. Timelines are rounded up to whole months.</p>
+      <p>Returns, spending, inflation, and withdrawal rates are assumed constant. Taxes, fees, pensions, Social Security, debt, and market volatility are not modeled. A withdrawal rate is an assumption, not a guarantee that your money will last.</p>
+    </details>
+    <footer>Educational estimates only, not personalized financial advice. Currency labels use USD; calculations also work for any single consistently used currency.</footer>
+  </main>
+  <script type="module" src="app.mjs"></script>
+</body>
+</html>
