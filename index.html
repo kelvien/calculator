@@ -93,19 +93,21 @@
       </section>
       <section class="panel" aria-labelledby="results-heading">
         <h2 id="results-heading">Your path to FIRE</h2>
+        <noscript><p>Enable JavaScript to calculate your FIRE estimates.</p></noscript>
+        <p id="loading" role="status" hidden>Starting calculator...</p>
         <p id="error" role="alert" hidden></p>
-        <div id="results" class="results" aria-live="polite" aria-atomic="true">
+        <div id="results" class="results" aria-live="polite" aria-atomic="true" hidden>
           <article class="metric">
             <h3>Coast FIRE target today</h3>
             <span class="amount" id="coast-target"></span>
-            <progress id="coast-progress" max="100" aria-label="Progress toward Coast FIRE"></progress>
+            <progress id="coast-progress" value="0" max="100" aria-label="Progress toward Coast FIRE"></progress>
             <p id="coast-gap"></p>
             <p id="coast-time"></p>
           </article>
           <article class="metric full">
             <h3>Full FIRE portfolio target</h3>
             <span class="amount" id="full-target"></span>
-            <progress id="full-progress" max="100" aria-label="Progress toward full FIRE"></progress>
+            <progress id="full-progress" value="0" max="100" aria-label="Progress toward full FIRE"></progress>
             <p id="full-gap"></p>
             <p id="full-time"></p>
           </article>
@@ -153,6 +155,28 @@
     </details>
     <footer>Educational estimates only, not personalized financial advice. Currency labels use USD; calculations also work for any single consistently used currency.</footer>
   </main>
-  <script type="module" src="app.mjs"></script>
+  <script>
+    const loading = document.getElementById('loading');
+    loading.hidden = false;
+    function showStartupError(cause) {
+      loading.hidden = true;
+      const error = document.getElementById('error');
+      error.textContent = `The calculator could not start. Reload this page; if needed, use Ctrl+Shift+R or Cmd+Shift+R to refresh cached files. ${cause.message}`;
+      error.hidden = false;
+      document.getElementById('results').hidden = true;
+      document.getElementById('projection').hidden = true;
+      console.error(cause);
+    }
+    const startupTimeout = setTimeout(() => {
+      showStartupError(new Error('Loading the calculator took too long.'));
+    }, 15000);
+    import('./app.mjs?v=20261128-4').then(() => {
+      clearTimeout(startupTimeout);
+      loading.hidden = true;
+    }).catch((cause) => {
+      clearTimeout(startupTimeout);
+      showStartupError(cause);
+    });
+  </script>
 </body>
 </html>

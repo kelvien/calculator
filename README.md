@@ -35,6 +35,16 @@ Open http://localhost:8000 on the same device running the server. JavaScript
 modules require HTTP hosting rather than opening the HTML file directly.
 Run calculation checks with `node --test calculator.test.mjs`.
 
+## Startup and caching
+
+The HTML loader and the calculation import use matching version query strings
+to avoid mixing cached scripts with a newer form after deployment. Bump both
+versions in `index.html` and `app.mjs` whenever the form or either module changes.
+Results stay hidden until calculated. Failed module loads, startup errors, and
+loads taking more than 15 seconds show a visible error with reload guidance
+rather than leaving animated progress bars. JavaScript-disabled browsers show
+an enable-JavaScript message.
+
 ## Assumptions
 
 All amounts use today's dollars. Real annual growth is

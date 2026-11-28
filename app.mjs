@@ -1,4 +1,4 @@
-import { calculateFire } from './calculator.mjs';
+import { calculateFire } from './calculator.mjs?v=20261128-4';
 
 const form = document.querySelector('#calculator');
 const results = document.querySelector('#results');
