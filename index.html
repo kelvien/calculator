@@ -37,6 +37,24 @@
     summary { cursor: pointer; font-weight: 650; }
     details p { margin: 12px 0 0; color: #50625c; }
     footer { margin-top: 24px; font-size: .85rem; color: #586b61; }
+    .projection { margin-top: 24px; }
+    .chart-scroll, .table-scroll { overflow-x: auto; }
+    #projection-chart { display: block; width: 100%; min-width: 560px; height: auto; }
+    .chart-grid { stroke: #dce5dd; }
+    .chart-label { fill: #50625c; font-size: 13px; }
+    .chart-line { fill: none; stroke-width: 3; }
+    .balance-line { stroke: #287754; }
+    .coast-line { stroke: #8057a0; stroke-dasharray: 8 5; }
+    .target-line { stroke: #a95820; stroke-dasharray: 3 5; }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 12px 24px; font-size: .9rem; margin: 12px 0; }
+    .chart-legend span { display: inline-flex; align-items: center; gap: 8px; }
+    .chart-key { width: 28px; height: 0; border-top: 3px solid #287754; }
+    .chart-key.coast { border-color: #8057a0; border-top-style: dashed; }
+    .chart-key.target { border-color: #a95820; border-top-style: dotted; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    caption { text-align: left; padding: 12px 0; color: #50625c; }
+    th, td { text-align: right; padding: 10px; border-bottom: 1px solid #dce5dd; white-space: nowrap; }
+    th:first-child { text-align: left; }
     @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } main { padding: 28px 16px; } }
     @media (max-width: 380px) { .fields { grid-template-columns: 1fr; } }
   </style>
@@ -89,6 +107,32 @@
         </div>
       </section>
     </div>
+    <section id="projection" class="panel projection" aria-labelledby="projection-heading" hidden>
+      <h2 id="projection-heading">Year-by-year projection</h2>
+      <p id="projection-description">Portfolio growth from today to your target retirement age, assuming you keep contributing. All amounts are in today's dollars. The Coast FIRE threshold changes as the time left until retirement shrinks.</p>
+      <div class="chart-legend" aria-label="Graph legend">
+        <span><i class="chart-key" aria-hidden="true"></i>Projected portfolio</span>
+        <span><i class="chart-key coast" aria-hidden="true"></i>Coast FIRE threshold</span>
+        <span><i class="chart-key target" aria-hidden="true"></i>Full FIRE target</span>
+      </div>
+      <div class="chart-scroll">
+        <svg id="projection-chart" viewBox="0 0 900 360" role="img" aria-labelledby="chart-title chart-description">
+          <title id="chart-title">Year-by-year portfolio and FIRE targets</title>
+          <desc id="chart-description">Compare projected invested savings with the Coast FIRE threshold and full FIRE target at each age. Exact values are available in the year-by-year table below.</desc>
+          <g id="chart-content"></g>
+        </svg>
+      </div>
+      <details>
+        <summary>View year-by-year values</summary>
+        <div class="table-scroll">
+          <table>
+            <caption>Inflation-adjusted projections in today's dollars</caption>
+            <thead><tr><th scope="col">Age</th><th scope="col">Portfolio</th><th scope="col">Coast FIRE threshold</th><th scope="col">Full FIRE target</th></tr></thead>
+            <tbody id="projection-rows"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
     <details>
       <summary>How the projections work</summary>
       <p><strong>Full FIRE:</strong> annual retirement spending divided by the withdrawal rate. <strong>Coast FIRE:</strong> the amount you need invested today to grow to that target by your chosen retirement age, without further contributions. Coast FIRE still requires income to cover living expenses until retirement.</p>
