@@ -4,8 +4,14 @@ A responsive calculator with live Coast FIRE and full FIRE targets, funding
 gaps, milestone timelines, and inflation-adjusted retirement projections.
 The live year-by-year graph compares your projected portfolio with the changing
 Coast FIRE threshold and full FIRE target from your current age to retirement.
-An expandable table provides exact yearly values. Projections assume you keep
-contributing through retirement, even after crossing either FIRE threshold.
+An expandable table provides exact yearly values.
+
+The post-Coast toggle defaults to off, preserving the original contribution
+through retirement. Turn it on to use a separate monthly contribution after
+reaching Coast FIRE; enter zero to stop contributions. The new amount applies
+from the month after reaching Coast FIRE, or immediately if already reached.
+If Coast FIRE is not reached by retirement, no switch occurs. The graph,
+yearly table, retirement balance, and full FIRE timeline use the same scenario.
 
 Published at https://calculator.kelvien.com using GitHub Pages.
 
@@ -38,9 +44,11 @@ Coast FIRE is the portfolio needed today to reach full FIRE at the chosen
 retirement age without further contributions; living costs before retirement
 still require income.
 
-Milestone timelines independently assume contributions continue until each
-milestone. The retirement projection assumes contributions continue until the
-chosen retirement age. Full FIRE may occur later than that age; Coast FIRE is
+With the toggle off, milestone timelines independently assume original
+contributions continue until each milestone; the retirement projection uses
+those contributions until retirement. With the toggle on, the full FIRE
+timeline and retirement projection use the new contribution after Coast FIRE.
+Full FIRE may occur later than the chosen retirement age; Coast FIRE is
 projected only through that age.
 
 Educational estimates only, not financial advice or guarantees. Taxes, fees,

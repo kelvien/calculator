@@ -1,4 +1,4 @@
-export function calculateFire(inputs) {
+export function calculateFire(inputs, { continueAfterCoast = false, postCoastContribution = 0 } = {}) {
   const { age, retirementAge, savings, monthlyContribution, annualSpending,
     investmentReturn, inflation, withdrawalRate } = inputs;
   if (!Object.values(inputs).every(Number.isFinite) ||
@@ -8,39 +8,54 @@ export function calculateFire(inputs) {
       withdrawalRate <= 0 || withdrawalRate > 100) {
     throw new Error('Enter valid amounts and a retirement age greater than your current age (up to 120). Returns and inflation must exceed -100%; the withdrawal rate must be between 0 and 100%.');
   }
+  if (typeof continueAfterCoast !== 'boolean' ||
+      (continueAfterCoast && (!Number.isFinite(postCoastContribution) || postCoastContribution < 0))) {
+    throw new Error('Enter a valid non-negative monthly contribution after Coast FIRE.');
+  }
   const years = retirementAge - age;
   const realGrowth = (1 + investmentReturn / 100) / (1 + inflation / 100);
   const monthlyRate = Math.expm1(Math.log(realGrowth) / 12);
   const target = annualSpending / (withdrawalRate / 100);
   const coastTarget = target / realGrowth ** years;
-  const balanceAt = (months) => {
+  const growBalance = (balance, contribution, months) => {
     const growth = Math.exp(months * Math.log1p(monthlyRate));
     const deposits = monthlyRate === 0
-      ? monthlyContribution * months
-      : monthlyContribution * Math.expm1(months * Math.log1p(monthlyRate)) / monthlyRate;
-    return savings * growth + deposits;
+      ? contribution * months
+      : contribution * Math.expm1(months * Math.log1p(monthlyRate)) / monthlyRate;
+    return balance * growth + deposits;
   };
-  let fullMonths = null;
-  if (savings >= target) {
-    fullMonths = 0;
-  } else if (monthlyRate === 0) {
-    if (monthlyContribution > 0) {
-      fullMonths = Math.ceil((target - savings) / monthlyContribution);
+  const monthsToTarget = (balance, contribution) => {
+    if (balance >= target) return 0;
+    if (monthlyRate === 0) {
+      return contribution > 0 ? Math.ceil((target - balance) / contribution) : null;
     }
-  } else if (monthlyRate > 0 || (monthlyContribution > -monthlyRate * target)) {
-    const denominator = savings + monthlyContribution / monthlyRate;
-    if (denominator !== 0) {
-      const months = Math.log1p((target - savings) / denominator) / Math.log1p(monthlyRate);
-      if (Number.isFinite(months) && months >= 0) fullMonths = Math.ceil(months);
+    if (monthlyRate > 0 || contribution > -monthlyRate * target) {
+      const denominator = balance + contribution / monthlyRate;
+      if (denominator !== 0) {
+        const months = Math.log1p((target - balance) / denominator) / Math.log1p(monthlyRate);
+        if (Number.isFinite(months) && months >= 0) return Math.ceil(months);
+      }
     }
-  }
+    return null;
+  };
+  const originalBalanceAt = (months) => growBalance(savings, monthlyContribution, months);
+  let fullMonths = monthsToTarget(savings, monthlyContribution);
   let coastMonths = null;
   const retirementMonths = years * 12;
   for (let month = 0; month <= retirementMonths; month++) {
-    if (balanceAt(month) * realGrowth ** ((retirementMonths - month) / 12) >= target) {
+    if (originalBalanceAt(month) * realGrowth ** ((retirementMonths - month) / 12) >= target) {
       coastMonths = month;
       break;
     }
+  }
+  const switchMonth = continueAfterCoast ? coastMonths : null;
+  const switchBalance = switchMonth === null ? null : originalBalanceAt(switchMonth);
+  const balanceAt = (months) => switchMonth !== null && months > switchMonth
+    ? growBalance(switchBalance, postCoastContribution, months - switchMonth)
+    : originalBalanceAt(months);
+  if (switchMonth !== null && (fullMonths === null || fullMonths > switchMonth)) {
+    const remainingMonths = monthsToTarget(switchBalance, postCoastContribution);
+    fullMonths = remainingMonths === null ? null : switchMonth + remainingMonths;
   }
   const retirementBalance = balanceAt(retirementMonths);
   const projectionAt = (year) => ({

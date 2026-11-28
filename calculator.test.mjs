@@ -102,3 +102,61 @@ test('short and fractional horizons include the exact retirement endpoint once',
     assert.equal(result.yearlyProjection.filter((point) => point.age === retirementAge).length, 1);
   }
 });
+
+test('disabled post-Coast scenario preserves every existing result', () => {
+  assert.deepEqual(
+    calculateFire(defaults, { continueAfterCoast: false, postCoastContribution: NaN }),
+    calculateFire(defaults),
+  );
+});
+
+test('post-Coast contributions switch after the milestone and drive all projections', () => {
+  for (const postCoastContribution of [0, 500, 3000]) {
+    const result = calculateFire(defaults, { continueAfterCoast: true, postCoastContribution });
+    const baseline = calculateFire(defaults);
+    assert.equal(result.coastMonths, baseline.coastMonths);
+    const growth = (1.07 / 1.025) ** (1 / 12);
+    let balance = defaults.savings;
+    let fullMonths = null;
+    for (let month = 1; month <= Math.max(360, result.fullMonths); month++) {
+      balance = balance * growth + (month <= result.coastMonths ? defaults.monthlyContribution : postCoastContribution);
+      if (fullMonths === null && balance >= result.target) fullMonths = month;
+      if (month % 12 === 0 && month <= 360) {
+        assert.ok(Math.abs(balance - result.yearlyProjection[month / 12].balance) < 0.000001);
+      }
+      if (month === 360) assert.ok(Math.abs(balance - result.retirementBalance) < 0.000001);
+    }
+    assert.equal(result.fullMonths, fullMonths);
+    assert.equal(result.yearlyProjection.at(-1).balance, result.retirementBalance);
+  }
+});
+
+test('already-Coast portfolios switch immediately for zero and negative real returns', () => {
+  const zero = calculateFire({ ...defaults, savings: 1000000, investmentReturn: 2.5 }, {
+    continueAfterCoast: true, postCoastContribution: 100,
+  });
+  assert.equal(zero.coastMonths, 0);
+  assert.equal(zero.fullMonths, 0);
+  assert.equal(zero.retirementBalance, 1036000);
+  const declining = calculateFire({ ...defaults, savings: 5000000, investmentReturn: 0, monthlyContribution: 10000 }, {
+    continueAfterCoast: true, postCoastContribution: 0,
+  });
+  assert.equal(declining.coastMonths, 0);
+  assert.equal(declining.fullMonths, 0);
+  assert.ok(Math.abs(declining.retirementBalance - 5000000 / 1.025 ** 30) < 0.000001);
+});
+
+test('unreached Coast FIRE never changes contributions', () => {
+  const inputs = { ...defaults, investmentReturn: 2.5 };
+  const baseline = calculateFire(inputs);
+  assert.equal(baseline.coastMonths, null);
+  assert.deepEqual(calculateFire(inputs, {
+    continueAfterCoast: true, postCoastContribution: 0,
+  }), baseline);
+});
+
+test('post-Coast contribution must be finite and non-negative when enabled', () => {
+  for (const postCoastContribution of [-1, NaN, Infinity]) {
+    assert.throws(() => calculateFire(defaults, { continueAfterCoast: true, postCoastContribution }));
+  }
+});
