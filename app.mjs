@@ -4,8 +4,9 @@ const form = document.querySelector('#calculator');
 const results = document.querySelector('#results');
 const error = document.querySelector('#error');
 const projection = document.querySelector('#projection');
-const continueAfterCoast = document.querySelector('#continue-after-coast');
-const postCoastContribution = document.querySelector('#post-coast-contribution');
+const changeContribution = document.querySelector('#change-contribution');
+const contributionChangeAge = document.querySelector('#contribution-change-age');
+const newMonthlyContribution = document.querySelector('#new-monthly-contribution');
 const money = new Intl.NumberFormat('en-US', {
   style: 'currency', currency: 'USD', maximumFractionDigits: 0,
 });
@@ -83,7 +84,9 @@ function renderProjection({ yearlyProjection, target }) {
   }
 }
 function update() {
-  postCoastContribution.disabled = !continueAfterCoast.checked;
+  contributionChangeAge.disabled = !changeContribution.checked;
+  newMonthlyContribution.disabled = !changeContribution.checked;
+  contributionChangeAge.min = form.elements.namedItem('age').value;
   try {
     const inputs = {};
     for (const input of form.querySelectorAll('input[type="number"]:not(:disabled)')) {
@@ -91,8 +94,9 @@ function update() {
       if (input.name) inputs[input.name] = input.valueAsNumber;
     }
     const result = calculateFire(inputs, {
-      continueAfterCoast: continueAfterCoast.checked,
-      postCoastContribution: postCoastContribution.valueAsNumber,
+      changeContribution: changeContribution.checked,
+      contributionChangeAge: contributionChangeAge.valueAsNumber,
+      newMonthlyContribution: newMonthlyContribution.valueAsNumber,
     });
     for (const [prefix, target, months] of [
       ['coast', result.coastTarget, result.coastMonths],
@@ -109,13 +113,11 @@ function update() {
     text('retirement-status', result.retirementBalance >= result.target
       ? 'On track for full FIRE by your target retirement age under these assumptions.'
       : `${money.format(result.target - result.retirementBalance)} short of full FIRE at your target retirement age.`);
-    const scenario = !continueAfterCoast.checked
+    const scenario = !changeContribution.checked
       ? `Using ${money.format(inputs.monthlyContribution)} per month throughout the projection.`
-      : result.coastMonths === null
-        ? `Coast FIRE is not reached by retirement, so contributions remain ${money.format(inputs.monthlyContribution)} per month.`
-        : result.coastMonths === 0
-          ? `Coast FIRE is already reached: using ${money.format(postCoastContribution.valueAsNumber)} per month starting now.`
-          : `Using ${money.format(inputs.monthlyContribution)} per month until Coast FIRE, then ${money.format(postCoastContribution.valueAsNumber)} per month from the following month.`;
+      : contributionChangeAge.valueAsNumber === inputs.age
+        ? `Using ${money.format(newMonthlyContribution.valueAsNumber)} per month starting now.`
+        : `Using ${money.format(inputs.monthlyContribution)} per month until age ${contributionChangeAge.valueAsNumber}, then ${money.format(newMonthlyContribution.valueAsNumber)} per month.${contributionChangeAge.valueAsNumber >= inputs.retirementAge ? ' This change occurs at or after the graph ends, so it does not affect the displayed retirement balance.' : ''}`;
     text('contribution-scenario', scenario);
     text('projection-description', `Portfolio growth from today to your target retirement age. ${scenario} All amounts are in today's dollars. The Coast FIRE threshold changes as the time left until retirement shrinks.`);
     renderProjection(result);

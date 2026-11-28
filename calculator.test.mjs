@@ -103,60 +103,101 @@ test('short and fractional horizons include the exact retirement endpoint once',
   }
 });
 
-test('disabled post-Coast scenario preserves every existing result', () => {
+test('disabled contribution change preserves every existing result', () => {
   assert.deepEqual(
-    calculateFire(defaults, { continueAfterCoast: false, postCoastContribution: NaN }),
+    calculateFire(defaults, { changeContribution: false, contributionChangeAge: NaN, newMonthlyContribution: NaN }),
     calculateFire(defaults),
   );
 });
 
-test('post-Coast contributions switch after the milestone and drive all projections', () => {
-  for (const postCoastContribution of [0, 500, 3000]) {
-    const result = calculateFire(defaults, { continueAfterCoast: true, postCoastContribution });
-    const baseline = calculateFire(defaults);
-    assert.equal(result.coastMonths, baseline.coastMonths);
+test('chosen change age drives yearly balances and both milestone timelines', () => {
+  for (const newMonthlyContribution of [0, 500, 3000]) {
+    const result = calculateFire(defaults, { changeContribution: true, contributionChangeAge: 40, newMonthlyContribution });
     const growth = (1.07 / 1.025) ** (1 / 12);
     let balance = defaults.savings;
     let fullMonths = null;
+    let coastMonths = null;
     for (let month = 1; month <= Math.max(360, result.fullMonths); month++) {
-      balance = balance * growth + (month <= result.coastMonths ? defaults.monthlyContribution : postCoastContribution);
+      balance = balance * growth + (month <= 120 ? defaults.monthlyContribution : newMonthlyContribution);
       if (fullMonths === null && balance >= result.target) fullMonths = month;
+      if (coastMonths === null && month <= 360 && balance * growth ** (360 - month) >= result.target) coastMonths = month;
       if (month % 12 === 0 && month <= 360) {
         assert.ok(Math.abs(balance - result.yearlyProjection[month / 12].balance) < 0.000001);
       }
       if (month === 360) assert.ok(Math.abs(balance - result.retirementBalance) < 0.000001);
     }
     assert.equal(result.fullMonths, fullMonths);
+    assert.equal(result.coastMonths, coastMonths);
     assert.equal(result.yearlyProjection.at(-1).balance, result.retirementBalance);
   }
 });
 
-test('already-Coast portfolios switch immediately for zero and negative real returns', () => {
+test('current age switches immediately for zero and negative real returns', () => {
   const zero = calculateFire({ ...defaults, savings: 1000000, investmentReturn: 2.5 }, {
-    continueAfterCoast: true, postCoastContribution: 100,
+    changeContribution: true, contributionChangeAge: 30, newMonthlyContribution: 100,
   });
   assert.equal(zero.coastMonths, 0);
   assert.equal(zero.fullMonths, 0);
   assert.equal(zero.retirementBalance, 1036000);
   const declining = calculateFire({ ...defaults, savings: 5000000, investmentReturn: 0, monthlyContribution: 10000 }, {
-    continueAfterCoast: true, postCoastContribution: 0,
+    changeContribution: true, contributionChangeAge: 30, newMonthlyContribution: 0,
   });
   assert.equal(declining.coastMonths, 0);
   assert.equal(declining.fullMonths, 0);
   assert.ok(Math.abs(declining.retirementBalance - 5000000 / 1.025 ** 30) < 0.000001);
 });
 
-test('unreached Coast FIRE never changes contributions', () => {
+test('contributions change even when Coast FIRE is never reached', () => {
   const inputs = { ...defaults, investmentReturn: 2.5 };
   const baseline = calculateFire(inputs);
   assert.equal(baseline.coastMonths, null);
-  assert.deepEqual(calculateFire(inputs, {
-    continueAfterCoast: true, postCoastContribution: 0,
-  }), baseline);
+  const result = calculateFire(inputs, {
+    changeContribution: true, contributionChangeAge: 40, newMonthlyContribution: 0,
+  });
+  assert.equal(result.coastMonths, null);
+  assert.equal(result.fullMonths, null);
+  assert.equal(result.retirementBalance, 280000);
 });
 
-test('post-Coast contribution must be finite and non-negative when enabled', () => {
-  for (const postCoastContribution of [-1, NaN, Infinity]) {
-    assert.throws(() => calculateFire(defaults, { continueAfterCoast: true, postCoastContribution }));
+test('enabled change requires a valid age and non-negative finite contribution', () => {
+  for (const override of [
+    { newMonthlyContribution: -1 }, { newMonthlyContribution: NaN },
+    { newMonthlyContribution: Infinity }, { contributionChangeAge: 29 },
+    { contributionChangeAge: 121 }, { contributionChangeAge: 40.5 },
+    { contributionChangeAge: NaN },
+  ]) {
+    assert.throws(() => calculateFire(defaults, {
+      changeContribution: true, contributionChangeAge: 40, newMonthlyContribution: 500, ...override,
+    }));
   }
+});
+
+test('being already Coast FIRE does not trigger the change before the chosen age', () => {
+  const inputs = { ...defaults, savings: 300000 };
+  const result = calculateFire(inputs, {
+    changeContribution: true, contributionChangeAge: 45, newMonthlyContribution: 0,
+  });
+  assert.equal(result.coastMonths, 0);
+  const baseline = calculateFire(inputs);
+  assert.deepEqual(result.yearlyProjection.slice(0, 16), baseline.yearlyProjection.slice(0, 16));
+  assert.ok(result.retirementBalance < baseline.retirementBalance);
+});
+
+test('change at or after retirement preserves graph but can change later full FIRE', () => {
+  const inputs = { ...defaults, investmentReturn: 2.5 };
+  const baseline = calculateFire(inputs);
+  for (const contributionChangeAge of [60, 65]) {
+    const result = calculateFire(inputs, {
+      changeContribution: true, contributionChangeAge, newMonthlyContribution: 1000,
+    });
+    assert.deepEqual(result.yearlyProjection, baseline.yearlyProjection);
+    assert.equal(result.retirementBalance, baseline.retirementBalance);
+    const switchMonths = (contributionChangeAge - inputs.age) * 12;
+    const switchBalance = inputs.savings + switchMonths * inputs.monthlyContribution;
+    assert.equal(result.fullMonths, switchMonths + Math.ceil((result.target - switchBalance) / 1000));
+  }
+  const alreadyFull = calculateFire({ ...defaults, savings: 1000000 }, {
+    changeContribution: true, contributionChangeAge: 45, newMonthlyContribution: 0,
+  });
+  assert.equal(alreadyFull.fullMonths, 0);
 });
