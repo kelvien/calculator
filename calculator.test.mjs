@@ -59,3 +59,46 @@ test('invalid inputs are rejected explicitly', () => {
     { inflation: -100 }, { withdrawalRate: 0 }, { monthlyContribution: NaN },
   ]) assert.throws(() => calculateFire({ ...defaults, ...override }));
 });
+
+test('yearly projection includes today and retirement with consistent thresholds', () => {
+  const result = calculateFire(defaults);
+  assert.equal(result.yearlyProjection.length, 31);
+  assert.deepEqual(result.yearlyProjection[0], {
+    age: 30, balance: defaults.savings, coastTarget: result.coastTarget,
+  });
+  assert.deepEqual(result.yearlyProjection.at(-1), {
+    age: 60, balance: result.retirementBalance, coastTarget: result.target,
+  });
+  for (const [index, point] of result.yearlyProjection.entries()) {
+    assert.equal(point.age, defaults.age + index);
+    const next = result.yearlyProjection[index + 1];
+    if (next) {
+      assert.ok(next.balance > point.balance);
+      assert.ok(next.coastTarget > point.coastTarget);
+    }
+  }
+});
+
+test('yearly balances match monthly contribution growth across different real returns', () => {
+  for (const investmentReturn of [2.5, 7, 0]) {
+    const result = calculateFire({ ...defaults, investmentReturn });
+    const monthlyGrowth = ((1 + investmentReturn / 100) / 1.025) ** (1 / 12);
+    let balance = defaults.savings;
+    for (let month = 1; month <= 360; month++) {
+      balance = balance * monthlyGrowth + defaults.monthlyContribution;
+      if (month % 12 === 0) {
+        assert.ok(Math.abs(result.yearlyProjection[month / 12].balance - balance) < 0.000001);
+      }
+    }
+  }
+});
+
+test('short and fractional horizons include the exact retirement endpoint once', () => {
+  for (const retirementAge of [31, 32.5, 30.5]) {
+    const result = calculateFire({ ...defaults, retirementAge });
+    assert.equal(result.yearlyProjection[0].age, 30);
+    assert.equal(result.yearlyProjection.at(-1).age, retirementAge);
+    assert.equal(result.yearlyProjection.at(-1).balance, result.retirementBalance);
+    assert.equal(result.yearlyProjection.filter((point) => point.age === retirementAge).length, 1);
+  }
+});

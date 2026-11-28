@@ -43,9 +43,18 @@ export function calculateFire(inputs) {
     }
   }
   const retirementBalance = balanceAt(retirementMonths);
+  const projectionAt = (year) => ({
+    age: age + year,
+    balance: balanceAt(year * 12),
+    coastTarget: target / realGrowth ** (years - year),
+  });
+  const yearlyProjection = [];
+  for (let year = 0; year < years; year++) yearlyProjection.push(projectionAt(year));
+  yearlyProjection.push(projectionAt(years));
   const result = { target, coastTarget, fullMonths, coastMonths, retirementBalance,
-    realReturn: (realGrowth - 1) * 100 };
-  if (![target, coastTarget, retirementBalance, result.realReturn].every(Number.isFinite)) {
+    realReturn: (realGrowth - 1) * 100, yearlyProjection };
+  if (![target, coastTarget, retirementBalance, result.realReturn,
+    ...yearlyProjection.flatMap((point) => [point.balance, point.coastTarget])].every(Number.isFinite)) {
     throw new Error('These assumptions produce values too large to calculate. Use less extreme rates or a shorter time horizon.');
   }
   return result;

@@ -2,6 +2,10 @@
 
 A responsive calculator with live Coast FIRE and full FIRE targets, funding
 gaps, milestone timelines, and inflation-adjusted retirement projections.
+The live year-by-year graph compares your projected portfolio with the changing
+Coast FIRE threshold and full FIRE target from your current age to retirement.
+An expandable table provides exact yearly values. Projections assume you keep
+contributing through retirement, even after crossing either FIRE threshold.
 
 Published at https://calculator.kelvien.com using GitHub Pages.
 
