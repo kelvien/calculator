@@ -20,6 +20,10 @@
     label { display: block; font-weight: 600; font-size: .9rem; }
     input { width: 100%; margin-top: 6px; padding: 10px; font: inherit; border: 1px solid #a6b9ad; border-radius: 8px; color: inherit; background: #fff; }
     input:focus-visible { outline: 3px solid #91c8af; outline-offset: 2px; }
+    .coast-toggle { display: flex; align-items: center; gap: 10px; margin-top: 20px; }
+    .coast-toggle input { width: 20px; height: 20px; margin: 0; accent-color: #287754; flex-shrink: 0; }
+    .post-coast-field { margin-top: 16px; }
+    input:disabled { background: #f3f6f2; color: #586b61; }
     small { display: block; color: #586b61; margin-top: 6px; }
     .results { display: grid; gap: 18px; }
     .metric { border-radius: 12px; padding: 20px; background: #eff6ef; }
@@ -78,6 +82,9 @@
             <label>Inflation (% / year)<input name="inflation" type="number" min="-99.99" step="any" value="2.5" required></label>
             <label>Withdrawal rate (% / year)<input name="withdrawalRate" type="number" min="0.01" max="100" step="any" value="4" required></label>
           </div>
+          <label class="coast-toggle"><input id="continue-after-coast" type="checkbox" aria-describedby="post-coast-help">Continue after Coast FIRE with a different contribution</label>
+          <label class="post-coast-field">Monthly contribution after Coast FIRE ($)<input id="post-coast-contribution" type="number" min="0" step="any" value="0" required disabled aria-describedby="post-coast-help"></label>
+          <small id="post-coast-help">Off: keep your original contribution through retirement. On: switch to this amount starting the month after reaching Coast FIRE; use $0 to stop contributing. If Coast FIRE is already reached, the new amount applies immediately. If it is not reached by retirement, your original contribution stays in use.</small>
           <small>All amounts use today's dollars. Results update as you type. Nothing is saved or sent to a server.</small>
         </form>
       </section>
@@ -104,6 +111,7 @@
             <dt>Portfolio at target retirement age</dt><dd id="retirement-balance"></dd>
           </dl>
           <p id="retirement-status"></p>
+          <p id="contribution-scenario"></p>
         </div>
       </section>
     </div>
@@ -137,7 +145,7 @@
       <summary>How the projections work</summary>
       <p><strong>Full FIRE:</strong> annual retirement spending divided by the withdrawal rate. <strong>Coast FIRE:</strong> the amount you need invested today to grow to that target by your chosen retirement age, without further contributions. Coast FIRE still requires income to cover living expenses until retirement.</p>
       <p>The real return is (1 + investment return) / (1 + inflation) - 1. Growth compounds monthly at its equivalent monthly rate; contributions arrive at each month's end and stay constant in today's dollars, meaning they rise with inflation in actual dollars.</p>
-      <p>Both timelines assume you keep contributing until reaching that milestone. Each timeline is an independent scenario, not a plan that stops contributions at Coast FIRE and then keeps saving for full FIRE. The portfolio at retirement assumes contributions continue until your target retirement age. Timelines are rounded up to whole months.</p>
+      <p>With the post-Coast toggle off, the original contribution is used throughout: the two milestone timelines are independent estimates, and the retirement balance assumes contributions continue to retirement. With the toggle on, the original contribution is used until the first month you reach Coast FIRE, then the post-Coast contribution applies from the following month. The full FIRE timeline, retirement balance, graph, and yearly table all use that same scenario. Reaching Coast FIRE already means the new contribution applies immediately. If Coast FIRE is not reached by retirement, no switch occurs. Timelines are rounded up to whole months.</p>
       <p>Returns, spending, inflation, and withdrawal rates are assumed constant. Taxes, fees, pensions, Social Security, debt, and market volatility are not modeled. A withdrawal rate is an assumption, not a guarantee that your money will last.</p>
     </details>
     <footer>Educational estimates only, not personalized financial advice. Currency labels use USD; calculations also work for any single consistently used currency.</footer>
