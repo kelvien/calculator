@@ -6,12 +6,14 @@ The live year-by-year graph compares your projected portfolio with the changing
 Coast FIRE threshold and full FIRE target from your current age to retirement.
 An expandable table provides exact yearly values.
 
-The post-Coast toggle defaults to off, preserving the original contribution
-through retirement. Turn it on to use a separate monthly contribution after
-reaching Coast FIRE; enter zero to stop contributions. The new amount applies
-from the month after reaching Coast FIRE, or immediately if already reached.
-If Coast FIRE is not reached by retirement, no switch occurs. The graph,
-yearly table, retirement balance, and full FIRE timeline use the same scenario.
+The contribution-change toggle defaults to off, preserving the original
+contribution. Turn it on to choose a change age and a new monthly contribution;
+enter zero to stop contributions. The change is independent of Coast FIRE.
+Choose your current age to switch immediately, or a later whole-number age
+up to 120. The new amount applies to month-end deposits after that birthday.
+The graph, yearly table, retirement balance, and both milestone timelines use
+the same schedule. A change at or after retirement affects only later full FIRE
+estimates, not the graph or retirement balance.
 
 Published at https://calculator.kelvien.com using GitHub Pages.
 
@@ -44,10 +46,9 @@ Coast FIRE is the portfolio needed today to reach full FIRE at the chosen
 retirement age without further contributions; living costs before retirement
 still require income.
 
-With the toggle off, milestone timelines independently assume original
-contributions continue until each milestone; the retirement projection uses
-those contributions until retirement. With the toggle on, the full FIRE
-timeline and retirement projection use the new contribution after Coast FIRE.
+With the toggle off, projections use the original contribution throughout.
+With the toggle on, all projections use the new contribution after the chosen
+change age. Coast FIRE is a milestone, not a trigger for changing contributions.
 Full FIRE may occur later than the chosen retirement age; Coast FIRE is
 projected only through that age.
 

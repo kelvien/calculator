@@ -1,4 +1,4 @@
-export function calculateFire(inputs, { continueAfterCoast = false, postCoastContribution = 0 } = {}) {
+export function calculateFire(inputs, { changeContribution = false, contributionChangeAge, newMonthlyContribution = 0 } = {}) {
   const { age, retirementAge, savings, monthlyContribution, annualSpending,
     investmentReturn, inflation, withdrawalRate } = inputs;
   if (!Object.values(inputs).every(Number.isFinite) ||
@@ -8,9 +8,11 @@ export function calculateFire(inputs, { continueAfterCoast = false, postCoastCon
       withdrawalRate <= 0 || withdrawalRate > 100) {
     throw new Error('Enter valid amounts and a retirement age greater than your current age (up to 120). Returns and inflation must exceed -100%; the withdrawal rate must be between 0 and 100%.');
   }
-  if (typeof continueAfterCoast !== 'boolean' ||
-      (continueAfterCoast && (!Number.isFinite(postCoastContribution) || postCoastContribution < 0))) {
-    throw new Error('Enter a valid non-negative monthly contribution after Coast FIRE.');
+  if (typeof changeContribution !== 'boolean' ||
+      (changeContribution && (!Number.isInteger(contributionChangeAge) ||
+        contributionChangeAge < age || contributionChangeAge > 120 ||
+        !Number.isFinite(newMonthlyContribution) || newMonthlyContribution < 0))) {
+    throw new Error('Choose a whole-number contribution change age between your current age and 120, and a valid non-negative new monthly contribution.');
   }
   const years = retirementAge - age;
   const realGrowth = (1 + investmentReturn / 100) / (1 + inflation / 100);
@@ -40,22 +42,22 @@ export function calculateFire(inputs, { continueAfterCoast = false, postCoastCon
   };
   const originalBalanceAt = (months) => growBalance(savings, monthlyContribution, months);
   let fullMonths = monthsToTarget(savings, monthlyContribution);
+  const switchMonth = changeContribution ? (contributionChangeAge - age) * 12 : null;
+  const switchBalance = switchMonth === null ? null : originalBalanceAt(switchMonth);
+  const balanceAt = (months) => switchMonth !== null && months > switchMonth
+    ? growBalance(switchBalance, newMonthlyContribution, months - switchMonth)
+    : originalBalanceAt(months);
+  if (switchMonth !== null && (fullMonths === null || fullMonths > switchMonth)) {
+    const remainingMonths = monthsToTarget(switchBalance, newMonthlyContribution);
+    fullMonths = remainingMonths === null ? null : switchMonth + remainingMonths;
+  }
   let coastMonths = null;
   const retirementMonths = years * 12;
   for (let month = 0; month <= retirementMonths; month++) {
-    if (originalBalanceAt(month) * realGrowth ** ((retirementMonths - month) / 12) >= target) {
+    if (balanceAt(month) * realGrowth ** ((retirementMonths - month) / 12) >= target) {
       coastMonths = month;
       break;
     }
-  }
-  const switchMonth = continueAfterCoast ? coastMonths : null;
-  const switchBalance = switchMonth === null ? null : originalBalanceAt(switchMonth);
-  const balanceAt = (months) => switchMonth !== null && months > switchMonth
-    ? growBalance(switchBalance, postCoastContribution, months - switchMonth)
-    : originalBalanceAt(months);
-  if (switchMonth !== null && (fullMonths === null || fullMonths > switchMonth)) {
-    const remainingMonths = monthsToTarget(switchBalance, postCoastContribution);
-    fullMonths = remainingMonths === null ? null : switchMonth + remainingMonths;
   }
   const retirementBalance = balanceAt(retirementMonths);
   const projectionAt = (year) => ({
